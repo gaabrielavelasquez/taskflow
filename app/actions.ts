@@ -15,7 +15,7 @@ export async function getTasks(): Promise<Task[]> {
   return data ?? []
 }
 
-export async function createTask(text: string, area: Area, zone: Zone): Promise<Task> {
+export async function createTask(text: string, area: Area, zone: Zone, priority: boolean = false): Promise<Task> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -23,7 +23,7 @@ export async function createTask(text: string, area: Area, zone: Zone): Promise<
 
   const { data, error } = await supabase
     .from('tasks')
-    .insert({ text, area, zone, user_id: user!.id })
+    .insert({ text, area, zone, priority, user_id: user!.id })
     .select()
     .single()
 
@@ -83,4 +83,15 @@ export async function autoMoveTasks(): Promise<void> {
     .lt('updated_at', today.toISOString())
 
   if (error) throw error
+}
+
+export async function updateTaskPriority(id: string, priority: boolean): Promise<void> {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('tasks')
+    .update({ priority, updated_at: new Date().toISOString() })
+    .eq('id', id)
+
+  if (error) throw error
+  revalidatePath('/')
 }
